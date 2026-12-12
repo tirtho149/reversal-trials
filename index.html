@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b2545">
+  <title>Can It Predict the Trials That Overturned Practice? Reversal-Stratified Trial Agreement for Record-Trained Medical World Models</title>
+  <meta name="description" content="A position paper accepted at the AAAI 2027 Workshop on Medical World Models (MedWM 2027). A world model trained on dated clinical records should report locked agreement with randomized trials separately for reversed and reaffirmed practices, next to two baselines run on the same cohort.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Can It Predict the Trials That Overturned Practice?">
+  <meta property="og:description" content="Reversal-stratified trial agreement for record-trained medical world models. AAAI 2027 Workshop on Medical World Models (MedWM 2027).">
+  <meta property="og:image" content="https://tirtho149.github.io/reversal-trials/static/images/figure1.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans:400,500,700|Noto+Sans:400,600,700|Source+Code+Pro:500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+  <link rel="stylesheet" href="static/css/page.css">
+  <link rel="stylesheet" href="static/css/extras.css">
+  <link rel="stylesheet" href="static/css/site.css">
+  <link rel="stylesheet" href="static/css/paper.css">
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+</head>
+<body>
+
+<nav class="vb-nav" aria-label="Sections"><div class="inner"><a class="brand" href="#top">Reversal-Stratified Agreement</a><div class="links"><a href="#venue">AAAI-27 MedWM</a><a href="#tldr">TL;DR</a><a href="#reversals">Reversals</a><a href="#grid">Scoring</a><a href="#protocol">Protocol</a><a href="#power">Sample size</a><a href="#baselines">Baselines</a><a href="#views">Objections</a><a href="#abstract">Abstract</a><a href="#BibTeX">BibTeX</a><a href="#team">Team</a></div></div></nav>
+
+<section class="hero vb-hero" id="top">
+  <div class="hero-body">
+    <div class="container is-max-desktop has-text-centered">
+      <div class="badge-row"><a class="pill ws" href="https://med-wm.github.io/aaai27-mwm/" target="_blank" rel="noopener"><i class="fas fa-heartbeat"></i> AAAI 2027 &middot; MedWM</a><span class="pill acc">Accepted</span><span class="pill pos"><i class="fas fa-bullhorn"></i> Position paper</span></div>
+      <h1 class="title is-1 publication-title"><span class="grad-text">Can It Predict the Trials That Overturned Practice?</span> Reversal-Stratified Trial Agreement for Record-Trained Medical World Models</h1>
+      <p class="tagline">A model that copies recorded care scores well today. The trials that overturned that care show whether it learned the effect of treatment.</p>
+      <div class="publication-authors"><div class="author-list">
+        <span class="author-block"><a href="https://tirtho149.github.io/" target="_blank" rel="noopener">Tirtho Roy</a></span>
+        <span class="author-block"><a href="https://www.linkedin.com/in/ushashi-bhattacharjee/" target="_blank" rel="noopener">Ushashi Bhattacharjee</a></span>
+      </div></div>
+      <div class="affils">Iowa State University</div>
+      <div class="publication-links"><span class="link-block"><a class="button is-normal is-rounded is-dark" href="static/paper.pdf" target="_blank" rel="noopener"><span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper (PDF)</span></a></span><span class="link-block"><a class="button is-normal is-rounded is-dark" href="https://openreview.net/forum?id=2NDHaf8vRu" target="_blank" rel="noopener"><span class="icon"><i class="fas fa-book-open"></i></span><span>OpenReview</span></a></span><span class="link-block"><a class="button is-normal is-rounded is-dark" href="https://med-wm.github.io/aaai27-mwm/" target="_blank" rel="noopener"><span class="icon"><i class="fas fa-globe"></i></span><span>Workshop</span></a></span><span class="link-block"><a class="button is-normal is-rounded is-dark" href="#BibTeX"><span class="icon"><i class="fas fa-quote-right"></i></span><span>BibTeX</span></a></span></div>
+      <div class="demo" id="demo" aria-label="Interactive: score a simulator">
+        <div class="dq"><span class="tag">Try it</span><span>Score a simulator's locked calls, one stratum at a time.</span><span class="illus">Toy numbers</span></div>
+        <div style="text-align:left;margin-top:.6rem">
+          <div class="sim-row"><span class="sim-k">Presets</span><span id="presets" class="ld-presets"></span></div>
+          <div class="calc" style="margin-top:.5rem">
+            <div class="calc-l">
+              <div class="sl"><label for="s-n">Trials per stratum</label><input type="range" id="s-n" min="4" max="40" step="1" value="20"><output id="o-s-n"></output></div>
+              <div class="sl"><label for="s-a">Abstained per stratum</label><input type="range" id="s-a" min="0" max="40" step="1" value="0"><output id="o-s-a"></output></div>
+              <div class="sl"><label for="s-v">Reversed: called no benefit or harm</label><input type="range" id="s-v" min="0" max="40" step="1" value="6"><output id="o-s-v"></output></div>
+              <div class="sl"><label for="s-f">Reaffirmed: called benefit</label><input type="range" id="s-f" min="0" max="40" step="1" value="18"><output id="o-s-f"></output></div>
+            </div>
+            <div><div class="lanes" id="s-out" style="margin-top:0"></div><div class="outcome" id="s-verdict" aria-live="polite"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="stat-strip"><div class="stat"><div class="num" data-to="146">146</div><div class="lbl">of 363 tested practices reversed in one journal review</div></div><div class="stat"><div class="num" data-to="396">396</div><div class="lbl">reversals among more than 3000 trials</div></div><div class="stat"><div class="num" data-to="0.5" data-dp="1">0.5</div><div class="lbl">balanced score of any constant rule</div></div><div class="stat"><div class="num" data-to="2">2</div><div class="lbl">baselines that must be run on the same cohort</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="venue" style="padding-top:2rem;padding-bottom:2rem">
+  <div class="container reveal"><div class="nips-band"><div class="in">
+    <div class="logo ws-logo">MedWM<br><small>AAAI 2027</small></div>
+    <div><div class="k">AAAI 2027 workshop &middot; Accepted paper</div><h2>Accepted at the <a href="https://med-wm.github.io/aaai27-mwm/" target="_blank" rel="noopener">AAAI 2027 Workshop on Medical World Models (MedWM 2027)</a></h2><p>The presentation format will be announced. The camera-ready paper will be added here.</p><div class="meta"><span><i class="fas fa-check-circle"></i>Decision: Accept</span><span><i class="fas fa-map-marker-alt"></i>Montr&eacute;al, Canada</span><span><i class="fas fa-link"></i><a href="https://med-wm.github.io/aaai27-mwm/" target="_blank" rel="noopener">Workshop page</a></span></div></div>
+    <div class="go"><a class="s" href="#BibTeX"><i class="fas fa-quote-right"></i> Cite</a></div>
+  </div></div></div>
+</section>
+
+<section class="section is-tint" id="tldr">
+  <div class="container reveal">
+    <div class="tldr-card"><div class="hd"><i class="fas fa-lightbulb"></i> What does a planning score measure?</div><div class="bd"><p>Medical world models such as MeWM and CLARITY score a simulated treatment plan by its overlap with the plan in the record. A model that copies recorded care gets the top score, and recorded care is not always right.</p><p class="key"><b class="k">TL;DR</b>A world model trained on dated records should report <b>locked agreement with randomized trials</b>, <b>separately for reversed and reaffirmed practices</b>, next to <b>an associational baseline and a records-free baseline</b> run on the same cohort.</p></div></div>
+    <div class="fig-card" style="margin-top:1.4rem"><img class="zoomable" src="static/images/figure1.png" alt="Figure 1: from matching recorded care to locked agreement with trials of practices in use"><p class="description"><b>Figure 1.</b> (A) Planning is scored today by overlap with the recorded regimen. (B) The proposed check freezes the data before the trial result, emulates both arms, locks a call, and compares it with the randomized estimate. (C) Recall is reported per stratum. Click to zoom.</p></div>
+  </div>
+</section>
+
+<section class="section" id="reversals">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Evidence</span><h2 class="title is-3">Recorded care is not always supported by later trials</h2></div>
+    <p class="same">Ten years of one high-impact journal: 363 articles tested an established practice. Hover a segment.</p>
+    <div id="cat" style="max-width:860px;margin:0 auto"></div>
+    <div class="cards3" style="margin-top:1rem">
+      <div class="c3 o"><h3>396 reversals</h3>Herrera-Perez and colleagues, among more than 3000 randomized trials in three journals.</div>
+      <div class="c3 o"><h3>25 of 72</h3>COVID-19 practices from United States guidelines and authorizations that were later tested and reversed.</div>
+      <div class="c3"><h3>5 of 16</h3>Questions where record-based studies, published before the trial, got the direction of the mortality effect wrong. Their estimates were 31% more favorable on average.</div>
+    </div>
+    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>Agreement with practice and agreement with the effect of treatment can differ only where practice was not supported. Those are the trials that test a model.</span></div>
+  </div>
+</section>
+
+<section class="section is-tint" id="grid">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Interactive</span><h2 class="title is-3">Why pooled agreement hides a lean</h2></div>
+    <p class="same">Pick how a model leans. Pooled agreement can look good while one stratum fails.</p>
+    <div style="text-align:center" id="lean-seg"></div>
+    <div class="cols2">
+      <div class="tw"><table><thead><tr><th>Locked call</th><th>Reaffirmed</th><th>Reversed</th></tr></thead><tbody id="g-body"></tbody></table><p class="sim-hint">Abstentions are reported as a rate, and also counted as misses in a second balanced score.</p></div>
+      <div><div class="lanes" id="lean-out" style="margin-top:0"></div><div class="outcome" id="lean-v" aria-live="polite"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="protocol">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Protocol</span><h2 class="title is-3">Five steps on one time axis</h2></div>
+    <div class="fig-card"><img class="zoomable" src="static/images/figure2.png" alt="Figure 2: the check on one time axis"><p class="description"><b>Figure 2.</b> The evaluator selects trials (S1), sets a freeze date before the result (S2) and fixes the design. The simulator trains on earlier records, emulates the protocol (S3) and locks a call (S4), scored per stratum (S5). The dashed red path exists only in the retrospective pilot. Click to zoom.</p></div>
+    <div style="max-width:820px;margin:1.2rem auto 0"><div class="lanes" id="w-box"></div><div class="step-nav"><button class="button is-small is-rounded" type="button" id="w-prev">Back</button><span id="w-n" class="mono"></span><button class="button is-small is-rounded is-dark" type="button" id="w-next">Next</button></div></div>
+    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>The evaluator, not the model developer, owns the trial list, the record source, the freeze date, the design and the interval rule.</span></div>
+  </div>
+</section>
+
+<section class="section is-tint" id="power">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Interactive</span><h2 class="title is-3">How many trials the check needs</h2></div>
+    <p class="same">Under a rule that ignores the stratum, the balanced score has standard error at most 1/&radic;(8n). The line is the score needed to differ from 0.5 at the two-sided 5% level.</p>
+    <div style="max-width:760px;margin:0 auto"><div id="pw-chart"></div><div class="sl"><label for="pw-n">Non-abstained trials per stratum</label><input type="range" id="pw-n" min="5" max="60" step="1" value="10"><output id="o-pw-n"></output></div><div class="outcome gone" id="pw-out" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<section class="section" id="baselines">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Interactive</span><h2 class="title is-3">Credit is the margin over two baselines</h2></div>
+    <p class="same">A score above 0.5 shows only that calls follow the stratum. Balanced scores with abstentions counted as misses. Toy numbers.</p>
+    <div class="calc"><div class="calc-l">
+      <div class="sl"><label for="b-s">Simulator</label><input type="range" id="b-s" min="0" max="1" step="0.01" value="0.74"><output id="o-b-s"></output></div>
+      <div class="sl"><label for="b-a">Associational baseline<small style="display:block;color:#4a5868;font-size:.72rem">unadjusted model, same cohort and design</small></label><input type="range" id="b-a" min="0" max="1" step="0.01" value="0.62"><output id="o-b-a"></output></div>
+      <div class="sl"><label for="b-r">Records-free baseline<small style="display:block;color:#4a5868;font-size:.72rem">forecaster that reads only the registry entry</small></label><input type="range" id="b-r" min="0" max="1" step="0.01" value="0.68"><output id="o-b-r"></output></div>
+    </div><div><div id="b-chart"></div><div class="outcome" id="b-out" aria-live="polite"></div></div></div>
+    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>Confounding by indication can produce calls of harm, which count as hits on reversed trials. The associational baseline shows how much of a score the cohort alone produces.</span></div>
+  </div>
+</section>
+
+<section class="section is-tint" id="views">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Alternative views</span><h2 class="title is-3">The strongest objection, and when to drop the rule</h2></div>
+    <div class="views"><details open><summary>Identification decides agreement, not the model.</summary><p>Two studies of spring 2020 hospital records on inpatient hydroxychloroquine, a practice that trials later did not support, reached opposite calls. With propensity weighting in 1376 patients at one New York center, the hazard ratio for intubation or death was 1.04 (0.82 to 1.32), a hit. In 2541 patients of a Michigan health system, the reported mortality hazard fell 66%, a miss. A simulator trained at each site could inherit the difference.</p><p>The paper concedes most of this. Its answer: the evaluator fixes the record source and the design so that entrants differ only in the model, scores are reported per record source, and the run baselines absorb what cohort and design produce alone.</p></details>
+<details><summary>Labels are significance calls, and they are public.</summary><p>A trial that fails to show benefit has not shown that there is no effect. Review-confirmed labels and interval coverage reduce the problem. In the retrospective pilot a developer who knows the label can tune toward it, so only prospective calls support a claim.</p></details>
+<details><summary>There may be too few trials.</summary><p>Many reversals predate large record collections, and practices in near-universal use leave one arm empty. The paper has not counted the remainder.</p></details>
+<details><summary>Image-based world models are not covered.</summary><p>The rule covers simulators that output the primary endpoint of a registered trial from structured records. MeWM and CLARITY simulate images and would abstain throughout.</p></details>
+</div>
+    <div class="wrong"><div class="wh"><i class="fas fa-flask"></i> Abandon the rule if</div><ul><li>a feasibility count finds fewer than about ten emulable trials per stratum,</li><li>the associational baseline matches the best simulator, or</li><li>the ordering of simulators reverses between record sources.</li></ul></div>
+  </div>
+</section>
+
+<section class="section" id="abstract">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Paper</span><h2 class="title is-3">Abstract</h2></div>
+    <div class="prose has-text-justified"><p>Medical world models simulate how a patient would evolve under alternative treatments, often by visual reasoning over scans, and prominent systems score treatment planning against the care that was recorded. Recorded care is not always supported by later evidence: catalogs of medical reversals list hundreds of accepted practices that subsequent randomized trials failed to support. Epidemiology already compares observational estimates with later trials, and trial emulation benchmarks register protocols before results. We argue for one addition: a world model trained on dated clinical records should report locked trial agreement separately for reversed and reaffirmed practices, next to two baselines run on the same cohort, an unadjusted associational model and a forecaster that sees no patient records. Constant calls obtain a balanced score of 0.5, and the two baselines, whose scores the design does not fix, set the bar. The evaluator owns the emulation design and the interval rule. The prospective design is primary, and the retrospective design is a pilot because catalog labels are public. We report no experiment. We give the sample size that the check needs and the conditions under which it should be abandoned.</p></div>
+    <div class="takeaway" style="margin-top:1rem"><span class="icon"><i class="fas fa-info-circle"></i></span><span>A position paper with no experiments. Catalog counts on this page come from the studies the paper cites; the simulator scores are toy numbers.</span></div>
+  </div>
+</section>
+
+<section class="section is-tint" id="BibTeX">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Cite</span><h2 class="title is-3">BibTeX</h2></div>
+    <p class="bib-status">Accepted at the AAAI 2027 Workshop on Medical World Models (MedWM 2027).</p>
+    <div class="bib-wrap"><button class="copy-btn" type="button" data-copy="bibtex"><i class="far fa-copy"></i> Copy</button>
+      <pre><code id="bibtex">@inproceedings{roy2027reversal,
+  title     = {Can It Predict the Trials That Overturned Practice?
+               Reversal-Stratified Trial Agreement for Record-Trained
+               Medical World Models},
+  author    = {Roy, Tirtho and Bhattacharjee, Ushashi},
+  booktitle = {AAAI 2027 Workshop on Medical World Models (MedWM 2027)},
+  year      = {2027}
+}</code></pre></div>
+  </div>
+</section>
+
+<section class="section" id="team">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">People</span><h2 class="title is-3">Team</h2></div>
+    <div class="team"><div class="member"><a href="https://tirtho149.github.io/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Tirtho.png" alt="Tirtho Roy"></div><div class="nm">Tirtho Roy</div></a><div class="af">Iowa State University</div><div class="links2"><a href="https://www.linkedin.com/in/tirtho-roy-apon/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a><a href="https://scholar.google.com/citations?user=v1y3XMUAAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar"><i class="ai ai-google-scholar"></i></a></div></div><div class="member"><a href="https://www.linkedin.com/in/ushashi-bhattacharjee/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Ushashi.png" alt="Ushashi Bhattacharjee"></div><div class="nm">Ushashi Bhattacharjee</div></a><div class="af">Iowa State University</div><div class="links2"><a href="https://scholar.google.com/citations?user=nE0JzCEAAAAJ&amp;hl=en" target="_blank" rel="noopener" aria-label="Google Scholar"><i class="ai ai-google-scholar"></i></a></div></div></div>
+  </div>
+</section>
+
+<footer class="footer"><div class="container"><div class="content has-text-centered">
+  <p>Iowa State University. This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a>, which was adopted from the <a href="https://nerfies.github.io" target="_blank" rel="noopener">Nerfies</a> project page. This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>.</p>
+</div></div></footer>
+
+<script src="static/js/ui.js"></script>
+<script src="static/js/site.js"></script>
+</body>
+</html>
